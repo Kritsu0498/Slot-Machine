@@ -15,6 +15,8 @@ public class SlotMachineManager : MonoBehaviour
 
     private bool isSpinning;
     private PayoutManager payoutManager;
+    private LeverController leverController;
+    private SlotAudio slotAudio;
     private Image[] extraSymbols;
     private int[] results;
 
@@ -23,6 +25,8 @@ public class SlotMachineManager : MonoBehaviour
     private void Start()
     {
         payoutManager = GetComponent<PayoutManager>();
+        leverController = GetComponent<LeverController>();
+        slotAudio = GetComponent<SlotAudio>();
         {
             extraSymbols = new Image[reels.Length];
             results = new int[reels.Length];
@@ -47,6 +51,9 @@ public class SlotMachineManager : MonoBehaviour
         if (!payoutManager.TryStartSpin()) return;
 
         isSpinning = true;
+
+        leverController.PullLever();
+        slotAudio.PlayLever();
 
         // Determine the outcome before starting the animation.
         for (int i = 0; i < reels.Length; i++)
@@ -138,6 +145,9 @@ public class SlotMachineManager : MonoBehaviour
         current.rectTransform.anchoredPosition = Vector2.zero;
 
         next.gameObject.SetActive(false);
+
+        // Play a stop sound for each completed reel.
+        slotAudio.PlayStop();
 
         onComplete?.Invoke();
     }

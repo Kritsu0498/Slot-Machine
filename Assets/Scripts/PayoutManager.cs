@@ -7,30 +7,31 @@ public class PayoutManager : MonoBehaviour
     public TMP_Text balanceText;
     public TMP_Text resultText;
 
+    [Header("Button References")]
+    public GameObject spinButton;
+    public GameObject restartButton;
+
     [Header("Credit Settings")]
     public int startingBalance = 1000;
     public int spinCost = 10;
 
     private int balance;
-
+    private WinEffects winEffects;
     private void Start()
     {
-        balance = startingBalance;
-        UpdateBalance();
-
-        resultText.text = "GOOD LUCK!";
+        winEffects = GetComponent<WinEffects>();
+        RestartGame();
     }
 
-    // Check available credits before starting a spin.
+    // Deduct credits before starting a spin.
     public bool TryStartSpin()
     {
         if (balance < spinCost)
         {
-            resultText.text = "OUT OF CREDITS!";
-            resultText.color = Color.red;
+            ShowGameOver();
             return false;
         }
-
+        winEffects.StopWinEffect();
         balance -= spinCost;
         UpdateBalance();
 
@@ -40,7 +41,7 @@ public class PayoutManager : MonoBehaviour
         return true;
     }
 
-    // A winning combination requires three identical symbols.
+    // Evaluate the outcome after all reels stop.
     public void CheckWin(int[] results)
     {
         if (results[0] == results[1] &&
@@ -52,6 +53,8 @@ public class PayoutManager : MonoBehaviour
 
             resultText.text = "YOU WIN!\n+" + reward;
             resultText.color = Color.yellow;
+            winEffects.PlayWinEffect();
+            GetComponent<SlotAudio>().PlayWin();
         }
         else
         {
@@ -60,9 +63,15 @@ public class PayoutManager : MonoBehaviour
         }
 
         UpdateBalance();
+
+        // Check credits after awarding any winnings.
+        if (balance < spinCost)
+        {
+            ShowGameOver();
+        }
     }
 
-    // Rewards correspond to the Symbols array order.
+    // Return the reward for each matching combination.
     private int GetReward(int symbolIndex)
     {
         switch (symbolIndex)
@@ -77,6 +86,32 @@ public class PayoutManager : MonoBehaviour
 
     private void UpdateBalance()
     {
-        balanceText.text = "Balance: " + balance;
+        balanceText.text = $"BALANCE\n{balance:N0}";
+    }
+
+    // Replace the spin button with the restart button.
+    private void ShowGameOver()
+    {
+        resultText.text = "OUT OF\nCREDITS!";
+        resultText.color = Color.red;
+
+        spinButton.SetActive(false);
+        restartButton.SetActive(true);
+    }
+
+    // Reset the virtual balance and game interface.
+    public void RestartGame()
+    {
+        balance = startingBalance;
+
+        UpdateBalance();
+
+        resultText.text =
+    $"<size=32>SPIN COST: {spinCost}</size>\n" +
+    "<size=44><color=#FFD700>GOOD LUCK!</color></size>";
+        resultText.color = Color.white;
+
+        spinButton.SetActive(true);
+        restartButton.SetActive(false);
     }
 }
